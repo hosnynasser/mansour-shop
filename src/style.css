@@ -611,3 +611,32 @@ body{background:#0b1c31}
 .toolbar select option{background:#fff;color:var(--ink)}
 .empty-state{color:#b9c9da}
 .empty-state h3{color:#fff}
+
+/* ============ v17: فوتر أصغر وأقصر ============ */
+.footer-panel{padding:22px 18px calc(110px + env(safe-area-inset-bottom))}
+.footer-brand{gap:6px}
+.footer-brand img{width:56px;height:56px;filter:drop-shadow(0 0 10px rgba(242,184,75,.55)) drop-shadow(0 4px 10px rgba(0,0,0,.3))}
+.footer-brand b{font-size:20px;letter-spacing:2.4px}
+.footer-brand small{font-size:9px}
+.footer-legal{margin-top:7px;font-size:12.5px}
+.footer-actions{margin:12px 0 2px;gap:8px}
+.footer-call{padding:10px 16px;font-size:14.5px;gap:7px;box-shadow:0 8px 20px rgba(242,184,75,.3)}
+.footer-call .ic{font-size:16px}
+.footer-call2{padding:9px 14px;font-size:13.5px}
+.footer-icons{gap:7px}
+.footer-ico{width:40px;height:40px;font-size:17px}
+.footer-copy{margin-top:10px;font-size:10.5px}
+.footer-admin{margin-top:10px;padding:9px 18px;min-height:40px;font-size:12.5px}
+@media(min-width:1001px){
+  .footer-panel{padding:24px 20px 30px}
+  .footer-brand img{width:62px;height:62px}
+  .footer-brand b{font-size:21px}
+}
+@media(max-width:760px){.footer-actions{gap:8px}}
+
+/* تقصير الفوتر: مسافة أقل تحت زر لوحة التحكم */
+.footer{padding:16px 0 0}
+.footer-panel{padding-bottom:26px}
+@media(min-width:1001px){.footer-panel{padding-bottom:26px}}
+
+@media(max-width:1000px){.footer-panel{padding-bottom:calc(86px + env(safe-area-inset-bottom))}}
