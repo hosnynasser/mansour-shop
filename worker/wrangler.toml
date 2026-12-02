@@ -11,3 +11,8 @@ id = "ceb6e2d5ddf24cd68417e1737d06f5a9"
 # binding = "POS_DB"
 # database_name = "mansour-pos"
 # database_id = "PUT_D1_DATABASE_ID_HERE"
+
+[[rules]]
+type = "Text"
+globs = ["**/*.src.js"]
+fallthrough = false

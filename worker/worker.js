@@ -1,3 +1,4 @@
+import CHAT_WIDGET_SRC from './chat-widget.src.js';
 // MANSOUR shop backend — Cloudflare Worker + KV (free tier)
 // Bindings: SHOP_KV (KV namespace), secret ADMIN_CODE (master passcode)
 // Routes:
@@ -223,6 +224,12 @@ async function handle(request, env, ctx) {
                 'Cache-Control': 'public, max-age=31536000, immutable',
                 ...CORS,
             },
+        });
+    }
+
+    if (path === '/chat-widget.js' && request.method === 'GET') {
+        return new Response(CHAT_WIDGET_SRC.replace('__API__', url.origin), {
+            headers: { 'Content-Type': 'application/javascript; charset=utf-8', 'Cache-Control': 'public, max-age=300', ...CORS },
         });
     }
 
@@ -1919,9 +1926,28 @@ function chatRateOk(ip) {
     return true;
 }
 
-async function chatSystemPrompt(env) {
-    const products = ((await getProducts(env)) || EMBEDDED_PRODUCTS).filter((p) => !p.hidden);
-    const list = products.slice(0, 250).map((p) => `- ${p.name}${p.desc ? ' (' + clean(p.desc, 60) + ')' : ''} | ${p.price} جنيه | ${p.cat}${p.stock === false ? ' | غير متوفر حاليا' : ''}`).join('\n');
+async function eoCatalog() {
+    // متجر EasyOrders: بنقرا المنتجات من الـ API العام للمتجر ونخزنها في كاش 10 دقايق (من غير كتابة في KV)
+    const key = new Request('https://mansour-chat-cache.internal/eo-products');
+    const cache = caches.default;
+    let res = await cache.match(key);
+    if (!res) {
+        const r = await fetch('https://api.easy-orders.net/api/v1/products?limit=200', { headers: { Origin: 'https://mansour.dpdns.org' } });
+        if (!r.ok) return null;
+        const list = (await r.json()).filter((p) => p && !p.hidden && p.name).map((p) => ({
+            name: p.name, desc: '', price: p.sale_price && p.sale_price < p.price ? p.sale_price : p.price,
+            cat: 'متجر', stock: !(p.track_stock && p.quantity <= 0),
+        }));
+        res = new Response(JSON.stringify(list), { headers: { 'Cache-Control': 'max-age=600', 'Content-Type': 'application/json' } });
+        await cache.put(key, res.clone());
+    }
+    return res.json();
+}
+
+async function chatSystemPrompt(env, fromEo) {
+    const eo = fromEo ? await eoCatalog().catch(() => null) : null;
+    const products = (eo || (await getProducts(env)) || EMBEDDED_PRODUCTS).filter((p) => !p.hidden);
+    const list = products.slice(0, 250).map((p) => `- ${p.name}${p.desc ? ' (' + clean(p.desc, 60) + ')' : ''} | ${p.price} جنيه | ${p.cat === 'متجر' ? 'متجر' : p.cat}${p.stock === false ? ' | غير متوفر حاليا' : ''}`).join('\n');
     const site = (await getSite(env)) || {};
     const hours = clean(site.hours, 100) || 'يوميًا من 10 صباحًا حتى 11 مساءً';
     const address = clean(site.address, 200) || 'حلوان، أطلس، مدخل مايو، أمام مسجد الروضة';
@@ -1961,7 +1987,7 @@ async function chatHandler(request, env) {
     if (!msgs.length || msgs[msgs.length - 1].role !== 'user') return json({ error: 'no_message' }, 400);
 
     const payload = JSON.stringify({
-        systemInstruction: { parts: [{ text: await chatSystemPrompt(env) }] },
+        systemInstruction: { parts: [{ text: await chatSystemPrompt(env, /(^|\.)(mansour\.dpdns\.org|myeasyorders\.com)$/.test(new URL(request.headers.get('Origin') || 'https://x.invalid').hostname)) }] },
         contents: msgs,
         generationConfig: { maxOutputTokens: 700, temperature: 0.5 },
     });
