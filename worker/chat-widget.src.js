@@ -28,10 +28,12 @@ root.innerHTML='<style>:host{all:initial}*{box-sizing:border-box;font-family:Cai
 .chat-foot form button{border:0;border-radius:12px;padding:0 16px;background:#0d1f38;color:#f2b84b;font-weight:800;font-family:inherit;cursor:pointer}
 .chat-foot form button:disabled{opacity:.45}
 .chat-note{display:block;margin-top:6px;color:#6b7a8d;font-size:11.5px;text-align:center}
-.chat-card{align-self:flex-start;max-width:86%;background:#fff;border:1px solid #f2b84b;border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
-.chat-card b{font-size:14px;line-height:1.5}.chat-card .pr{color:#7a5208;font-weight:800;font-size:14px}
-.chat-card .bt{display:flex;gap:6px;flex-wrap:wrap}
-.chat-card button,.chat-card a{border:0;border-radius:10px;padding:8px 12px;font:inherit;font-size:13.5px;font-weight:800;cursor:pointer;text-decoration:none;text-align:center}
+.chat-cards{align-self:flex-start;display:flex;gap:8px;max-width:100%;overflow-x:auto;padding:2px 2px 6px;scrollbar-width:thin}
+.chat-card{flex:0 0 auto;width:148px;background:#fff;border:1px solid #f2b84b;border-radius:12px;padding:8px 9px;display:flex;flex-direction:column;gap:6px}
+.chat-card b{font-size:12.5px;line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:36px}
+.chat-card .pr{color:#7a5208;font-weight:800;font-size:13px}
+.chat-card .bt{display:flex;gap:5px;flex-wrap:wrap;margin-top:auto}
+.chat-card button,.chat-card a{flex:1 1 100%;border:0;border-radius:9px;padding:6px 9px;font:inherit;font-size:12px;font-weight:800;cursor:pointer;text-decoration:none;text-align:center}
 .chat-card .go{background:#0d1f38;color:#f2b84b}.chat-card .alt{background:#eef2f7;color:#16365a}
 .chat-card button:disabled{opacity:.5}
 @media (max-width:760px){
@@ -59,26 +61,28 @@ return fetch('https://api.easy-orders.net/api/v1/cart-items/guest',{method:'POST
 try{window.dispatchEvent(new Event('focus'));document.dispatchEvent(new Event('visibilitychange'))}catch(e){}})}
 function openCart(){open(false);var b=document.querySelector('.ab-icon-btn.cart-btn')||document.querySelector('.ab-mobile-bottom-link-btn');if(b)b.click();else location.href='/cart'}
 function prodUrl(p){return p.slug?'/products/'+p.slug:'/products'}
-function card(p,added){var c=document.createElement('div');c.className='chat-card';
-c.innerHTML='<b></b><span class="pr"></span><div class="bt"></div>';c.querySelector('b').textContent=p.name;c.querySelector('.pr').textContent=egp(p.price)+' جنيه';
-var bt=c.querySelector('.bt');
-function mk(t,cls,fn){var b=document.createElement('button');b.type='button';b.className=cls;b.textContent=t;b.onclick=fn;bt.appendChild(b);return b}
-function link(){var a=document.createElement('a');a.className='alt';a.textContent='افتح المنتج';a.href=prodUrl(p);bt.appendChild(a)}
-function cartBtn(){mk('افتح السلة','go',openCart)}
-if(added){cartBtn()}else{var ab=mk('أضف للسلة','go',function(){ab.disabled=true;doAdd(p,c,ab)});link()}
-body.appendChild(c);body.scrollTop=body.scrollHeight;return c}
-function doAdd(p,c,ab){addToCart(p).then(function(){if(c)c.remove();add('bot','اتضاف "'+p.name+'" للسلة ✅');card(p,true)}).catch(function(){if(ab)ab.disabled=false;add('bot','مقدرتش أضيفه لوحدي، افتح صفحة المنتج وأضفه من هناك.');var a=document.createElement('a');a.className='chat-card';a.style.cssText='align-self:flex-start;text-decoration:none;color:#0d1f38;font-weight:800;padding:8px 12px';a.href=prodUrl(p);a.textContent='افتح صفحة المنتج';body.appendChild(a);body.scrollTop=body.scrollHeight})}
+function mkCard(p){var c=document.createElement('div');c.className='chat-card';
+c.innerHTML='<b></b><span class="pr"></span><div class="bt"></div>';c.querySelector('b').textContent=p.name;c.querySelector('.pr').textContent=egp(p.price)+' جنيه';return c}
+function cartBtnIn(c){var bt=c.querySelector('.bt');bt.innerHTML='';var b=document.createElement('button');b.type='button';b.className='go';b.textContent='افتح السلة';b.onclick=openCart;bt.appendChild(b)}
+function cardsRow(list){var row=document.createElement('div');row.className='chat-cards';
+list.forEach(function(p){var c=mkCard(p);var bt=c.querySelector('.bt');
+var ab=document.createElement('button');ab.type='button';ab.className='go';ab.textContent='أضف للسلة';ab.onclick=function(){ab.disabled=true;doAdd(p,c,ab)};bt.appendChild(ab);
+var a=document.createElement('a');a.className='alt';a.textContent='افتح المنتج';a.href=prodUrl(p);bt.appendChild(a);
+row.appendChild(c)});
+body.appendChild(row);body.scrollTop=body.scrollHeight;return row}
+function doAdd(p,c,ab){addToCart(p).then(function(){if(c)cartBtnIn(c);else{var row=document.createElement('div');row.className='chat-cards';var cc=mkCard(p);cartBtnIn(cc);row.appendChild(cc);body.appendChild(row)}add('bot','اتضاف "'+p.name+'" للسلة ✅');body.scrollTop=body.scrollHeight}).catch(function(){if(ab)ab.disabled=false;add('bot','مقدرتش أضيفه لوحدي، افتح صفحة المنتج وأضفه من هناك.');var a=document.createElement('a');a.className='chat-card';a.style.cssText='align-self:flex-start;text-decoration:none;color:#0d1f38;font-weight:800;padding:8px 12px';a.href=prodUrl(p);a.textContent='افتح صفحة المنتج';body.appendChild(a);body.scrollTop=body.scrollHeight})}
 function send(t){t=String(t||'').trim().slice(0,500);if(!t||busy)return;busy=true;sendBtn.disabled=true;inp.value='';if(q.parentNode)q.remove();
 msgs.push({role:'user',text:t});add('me',t);
 var typing=add('bot chat-typing','');typing.innerHTML='<i></i><i></i><i></i>';
 fetch(API+'/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:msgs.slice(-10)})})
 .then(function(r){return r.json().then(function(j){if(!r.ok)throw{status:r.status};return j})})
 .then(function(j){typing.remove();var r=String(j.reply||'');msgs.push({role:'assistant',text:r});add('bot',r);
-if(j.product){if(j.action==='add'){doAdd(j.product,null,null)}else{card(j.product,false)}}})
+var plist=(j.products&&j.products.length?j.products:(j.product?[j.product]:[]));
+if(plist.length){if(j.action==='add'){doAdd(plist[0],null,null)}else{cardsRow(plist)}}})
 .catch(function(e){typing.remove();add('bot',e&&e.status===429?'الشات مشغول دلوقتي، جرّب كمان شوية أو كلم منصور على واتساب.':'مش قادر أرد دلوقتي. ممكن تكلم منصور على واتساب وهيساعدك.')})
 .then(function(){busy=false;sendBtn.disabled=false});}
 // سحب أفقي على الموبايل يقفل الشات
 var tx=0,ty=0,tt=0,tOk=false;
-panel.addEventListener('touchstart',function(e){var t=e.touches[0];tx=t.clientX;ty=t.clientY;tt=Date.now();tOk=e.touches.length===1&&innerWidth<=760&&!(e.target&&e.target.closest&&e.target.closest('input'))},{passive:true});
+panel.addEventListener('touchstart',function(e){var t=e.touches[0];tx=t.clientX;ty=t.clientY;tt=Date.now();tOk=e.touches.length===1&&innerWidth<=760&&!(e.target&&e.target.closest&&e.target.closest('input,.chat-cards'))},{passive:true});
 panel.addEventListener('touchend',function(e){if(!tOk)return;tOk=false;var t=e.changedTouches[0],dx=t.clientX-tx,dy=t.clientY-ty;if(Math.abs(dx)>=70&&Math.abs(dx)>2*Math.abs(dy)&&Date.now()-tt<700)open(false)},{passive:true});
 })();

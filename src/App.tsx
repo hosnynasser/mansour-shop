@@ -312,7 +312,7 @@ function SiteFooter({ onAdmin }: { onAdmin: () => void }) {
 
 // ===== مساعد منصور (ذكاء اصطناعي) =====
 type ChatProd = { code: string; name: string; price: number };
-type ChatMsg = { role: 'user' | 'assistant'; text: string; prod?: ChatProd; added?: boolean };
+type ChatMsg = { role: 'user' | 'assistant'; text: string; prods?: ChatProd[]; addedCode?: string };
 const CHAT_GREETING = 'أهلاً بيك في محل منصور، أنا المساعد الآلي. قولي مشكلتك في الكهرباء أو السباكة وأنا أسألك كام سؤال أحدد العيب وأرشحلك الحل المناسب.';
 const CHAT_QUICK = ['عندي ماسورة بتنقط، أعمل إيه؟', 'عايز لمبات ليد توفر', 'إيه الفرق بين القواطع؟'];
 
@@ -334,7 +334,7 @@ function AiChat() {
     const touch = React.useRef({ x: 0, y: 0, t: 0, ok: false });
     const swipeStart = (e: React.TouchEvent) => {
         const t = e.touches[0];
-        touch.current = { x: t.clientX, y: t.clientY, t: Date.now(), ok: e.touches.length === 1 && window.innerWidth <= 760 && !(e.target as HTMLElement).closest('input') };
+        touch.current = { x: t.clientX, y: t.clientY, t: Date.now(), ok: e.touches.length === 1 && window.innerWidth <= 760 && !(e.target as HTMLElement).closest('input,.chat-cards') };
     };
     const swipeEnd = (e: React.TouchEvent) => {
         const c = touch.current; if (!c.ok) return; c.ok = false;
@@ -349,14 +349,15 @@ function AiChat() {
         setMsgs(next); setInput(''); setBusy(true);
         try {
             const r = await apiFetch('/api/chat', { method: 'POST', body: JSON.stringify({ messages: next.slice(-10) }) });
-            const p = r.product && catalog.find((x) => x.code === r.product.code);
+            const rps: any[] = (Array.isArray(r.products) && r.products.length ? r.products : (r.product ? [r.product] : [])).slice(0, 3);
+            const prods: ChatProd[] = rps.filter((rp) => rp && rp.code && catalog.find((x) => x.code === rp.code)).map((rp) => ({ code: rp.code, name: String(rp.name), price: rp.price }));
             const reply: ChatMsg = { role: 'assistant', text: String(r.reply || '') };
             const out: ChatMsg[] = [...next, reply];
-            if (p) {
+            if (prods.length) {
                 if (r.action === 'add') {
-                    addToCart(p.code);
-                    out.push({ role: 'assistant', text: 'اتضاف "' + p.name + '" للسلة ✅', prod: { code: p.code, name: p.name, price: p.price }, added: true });
-                } else out.push({ role: 'assistant', text: '', prod: { code: p.code, name: p.name, price: p.price } });
+                    addToCart(prods[0].code);
+                    out.push({ role: 'assistant', text: 'اتضاف "' + prods[0].name + '" للسلة ✅', prods: [prods[0]], addedCode: prods[0].code });
+                } else out.push({ role: 'assistant', text: '', prods });
             }
             setMsgs(out);
         } catch (e: any) {
@@ -380,18 +381,18 @@ function AiChat() {
                 <div className="chat-msg bot">{CHAT_GREETING}</div>
                 {msgs.length === 0 && <div className="chat-quick">{CHAT_QUICK.map((q) => <button key={q} type="button" onClick={() => send(q)}>{q}</button>)}</div>}
                 {msgs.map((m, i) => <React.Fragment key={i}>
-                    {(m.text || !m.prod) && <div className={'chat-msg ' + (m.role === 'user' ? 'me' : 'bot')}>{m.text}</div>}
-                    {m.prod && <div className="chat-card">
-                        <b>{m.prod.name}</b><span className="pr">{num(m.prod.price)} جنيه</span>
+                    {(m.text || !m.prods) && <div className={'chat-msg ' + (m.role === 'user' ? 'me' : 'bot')}>{m.text}</div>}
+                    {m.prods && <div className="chat-cards">{m.prods.map((pr) => <div className="chat-card" key={pr.code}>
+                        <b>{pr.name}</b><span className="pr">{num(pr.price)} جنيه</span>
                         <div className="bt">
-                            {m.added
+                            {m.addedCode === pr.code
                                 ? <button type="button" className="go" onClick={() => { setOpen(false); openCart(); }}>افتح السلة</button>
                                 : <button type="button" className="go" onClick={() => {
-                                    addToCart(m.prod!.code);
-                                    setMsgs((cur) => cur.map((x, j) => j === i ? { role: 'assistant', text: 'اتضاف "' + m.prod!.name + '" للسلة ✅', prod: m.prod, added: true } : x));
+                                    addToCart(pr.code);
+                                    setMsgs((cur) => [...cur.map((x, j) => j === i ? { ...x, addedCode: pr.code } : x), { role: 'assistant', text: 'اتضاف "' + pr.name + '" للسلة ✅' }]);
                                 }}>أضف للسلة</button>}
                         </div>
-                    </div>}
+                    </div>)}</div>}
                 </React.Fragment>)}
                 {busy && <div className="chat-msg bot chat-typing"><i /><i /><i /></div>}
                 <div ref={endRef} />
