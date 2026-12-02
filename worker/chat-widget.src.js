@@ -30,7 +30,7 @@ root.innerHTML='<style>:host{all:initial}*{box-sizing:border-box;font-family:Cai
 .chat-note{display:block;margin-top:6px;color:#6b7a8d;font-size:11.5px;text-align:center}
 @media (max-width:760px){
   .chat-fab{right:14px;bottom:calc(84px + env(safe-area-inset-bottom));height:48px;padding:0 14px;font-size:14px}
-  .chat-panel{right:10px;left:10px;bottom:calc(150px + env(safe-area-inset-bottom));width:auto;height:calc(100dvh - 165px);max-height:700px;border-radius:22px}
+  .chat-panel{right:0;left:0;top:0;bottom:0;width:100%;height:100dvh;max-height:none;border-radius:0;border-width:0}
 }
 
 `+'</style>'
