@@ -311,12 +311,15 @@ function SiteFooter({ onAdmin }: { onAdmin: () => void }) {
 }
 
 // ===== مساعد منصور (ذكاء اصطناعي) =====
-type ChatMsg = { role: 'user' | 'assistant'; text: string };
-const CHAT_GREETING = 'أهلاً بيك في محل منصور، أنا المساعد الآلي. اسألني عن أي حاجة في الكهرباء والسباكة، أو قولي مشكلتك وأرشحلك المنتج المناسب من عندنا.';
+type ChatProd = { code: string; name: string; price: number };
+type ChatMsg = { role: 'user' | 'assistant'; text: string; prod?: ChatProd; added?: boolean };
+const CHAT_GREETING = 'أهلاً بيك في محل منصور، أنا المساعد الآلي. قولي مشكلتك في الكهرباء أو السباكة وأنا أسألك كام سؤال أحدد العيب وأرشحلك الحل المناسب.';
 const CHAT_QUICK = ['عندي ماسورة بتنقط، أعمل إيه؟', 'عايز لمبات ليد توفر', 'إيه الفرق بين القواطع؟'];
 
 function AiChat() {
     const links = useSiteLinks();
+    const { add: addToCart, open: openCart } = useCart();
+    const { catalog } = useShop();
     const [open, setOpen] = useState(false);
     const [msgs, setMsgs] = useState<ChatMsg[]>([]);
     const [input, setInput] = useState('');
@@ -328,6 +331,17 @@ function AiChat() {
         return () => document.body.classList.remove('chat-open');
     }, [open]);
 
+    const touch = React.useRef({ x: 0, y: 0, t: 0, ok: false });
+    const swipeStart = (e: React.TouchEvent) => {
+        const t = e.touches[0];
+        touch.current = { x: t.clientX, y: t.clientY, t: Date.now(), ok: e.touches.length === 1 && window.innerWidth <= 760 && !(e.target as HTMLElement).closest('input') };
+    };
+    const swipeEnd = (e: React.TouchEvent) => {
+        const c = touch.current; if (!c.ok) return; c.ok = false;
+        const t = e.changedTouches[0], dx = t.clientX - c.x, dy = t.clientY - c.y;
+        if (Math.abs(dx) >= 70 && Math.abs(dx) > 2 * Math.abs(dy) && Date.now() - c.t < 700) setOpen(false);
+    };
+
     async function send(text: string) {
         const t = text.trim().slice(0, 500);
         if (!t || busy) return;
@@ -335,7 +349,16 @@ function AiChat() {
         setMsgs(next); setInput(''); setBusy(true);
         try {
             const r = await apiFetch('/api/chat', { method: 'POST', body: JSON.stringify({ messages: next.slice(-10) }) });
-            setMsgs([...next, { role: 'assistant', text: String(r.reply || '') }]);
+            const p = r.product && catalog.find((x) => x.code === r.product.code);
+            const reply: ChatMsg = { role: 'assistant', text: String(r.reply || '') };
+            const out: ChatMsg[] = [...next, reply];
+            if (p) {
+                if (r.action === 'add') {
+                    addToCart(p.code);
+                    out.push({ role: 'assistant', text: 'اتضاف "' + p.name + '" للسلة ✅', prod: { code: p.code, name: p.name, price: p.price }, added: true });
+                } else out.push({ role: 'assistant', text: '', prod: { code: p.code, name: p.name, price: p.price } });
+            }
+            setMsgs(out);
         } catch (e: any) {
             const msg = e?.status === 429 ? 'الشات مشغول دلوقتي، جرّب كمان شوية أو كلم منصور على واتساب.' : 'مش قادر أرد دلوقتي. ممكن تكلم منصور على واتساب وهيساعدك.';
             setMsgs([...next, { role: 'assistant', text: msg }]);
@@ -348,7 +371,7 @@ function AiChat() {
             <svg className="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z" /><path d="M9 11h.01M12 11h.01M15 11h.01" /></svg>
             <span>اسأل المساعد</span>
         </button>}
-        {open && <div className="chat-panel" role="dialog" aria-label="مساعد منصور" dir="rtl">
+        {open && <div className="chat-panel" role="dialog" aria-label="مساعد منصور" dir="rtl" onTouchStart={swipeStart} onTouchEnd={swipeEnd}>
             <div className="chat-head">
                 <div><b>مساعد منصور</b><small>مساعد آلي بالذكاء الاصطناعي</small></div>
                 <button type="button" className="chat-x" onClick={() => setOpen(false)} aria-label="إغلاق">✕</button>
@@ -356,7 +379,20 @@ function AiChat() {
             <div className="chat-body">
                 <div className="chat-msg bot">{CHAT_GREETING}</div>
                 {msgs.length === 0 && <div className="chat-quick">{CHAT_QUICK.map((q) => <button key={q} type="button" onClick={() => send(q)}>{q}</button>)}</div>}
-                {msgs.map((m, i) => <div key={i} className={'chat-msg ' + (m.role === 'user' ? 'me' : 'bot')}>{m.text}</div>)}
+                {msgs.map((m, i) => <React.Fragment key={i}>
+                    {(m.text || !m.prod) && <div className={'chat-msg ' + (m.role === 'user' ? 'me' : 'bot')}>{m.text}</div>}
+                    {m.prod && <div className="chat-card">
+                        <b>{m.prod.name}</b><span className="pr">{num(m.prod.price)} جنيه</span>
+                        <div className="bt">
+                            {m.added
+                                ? <button type="button" className="go" onClick={() => { setOpen(false); openCart(); }}>افتح السلة</button>
+                                : <button type="button" className="go" onClick={() => {
+                                    addToCart(m.prod!.code);
+                                    setMsgs((cur) => cur.map((x, j) => j === i ? { role: 'assistant', text: 'اتضاف "' + m.prod!.name + '" للسلة ✅', prod: m.prod, added: true } : x));
+                                }}>أضف للسلة</button>}
+                        </div>
+                    </div>}
+                </React.Fragment>)}
                 {busy && <div className="chat-msg bot chat-typing"><i /><i /><i /></div>}
                 <div ref={endRef} />
             </div>

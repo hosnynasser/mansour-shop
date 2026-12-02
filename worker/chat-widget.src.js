@@ -1,7 +1,7 @@
 (function(){
 if(window.__mnChat)return;window.__mnChat=1;
 var API='__API__',WA='https://wa.me/201021924181?text='+encodeURIComponent('السلام عليكم، عايز استفسر عن منتج');
-var GREET='أهلاً بيك في محل منصور، أنا المساعد الآلي. اسألني عن أي حاجة في الكهرباء والسباكة، أو قولي مشكلتك وأرشحلك المنتج المناسب من عندنا.';
+var GREET='أهلاً بيك في محل منصور، أنا المساعد الآلي. قولي مشكلتك في الكهرباء أو السباكة وأنا أسألك كام سؤال أحدد العيب وأرشحلك الحل المناسب.';
 var QUICK=['عندي ماسورة بتنقط، أعمل إيه؟','عايز لمبات ليد توفر','إيه الفرق بين القواطع؟'];
 var host=document.createElement('div');host.id='mn-chat-host';host.style.cssText='position:fixed;z-index:2147483647;left:0;top:0;width:0;height:0';document.body.appendChild(host);
 var root=host.attachShadow({mode:'open'});
@@ -28,6 +28,12 @@ root.innerHTML='<style>:host{all:initial}*{box-sizing:border-box;font-family:Cai
 .chat-foot form button{border:0;border-radius:12px;padding:0 16px;background:#0d1f38;color:#f2b84b;font-weight:800;font-family:inherit;cursor:pointer}
 .chat-foot form button:disabled{opacity:.45}
 .chat-note{display:block;margin-top:6px;color:#6b7a8d;font-size:11.5px;text-align:center}
+.chat-card{align-self:flex-start;max-width:86%;background:#fff;border:1px solid #f2b84b;border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+.chat-card b{font-size:14px;line-height:1.5}.chat-card .pr{color:#7a5208;font-weight:800;font-size:14px}
+.chat-card .bt{display:flex;gap:6px;flex-wrap:wrap}
+.chat-card button,.chat-card a{border:0;border-radius:10px;padding:8px 12px;font:inherit;font-size:13.5px;font-weight:800;cursor:pointer;text-decoration:none;text-align:center}
+.chat-card .go{background:#0d1f38;color:#f2b84b}.chat-card .alt{background:#eef2f7;color:#16365a}
+.chat-card button:disabled{opacity:.5}
 @media (max-width:760px){
   .chat-fab{right:14px;bottom:calc(84px + env(safe-area-inset-bottom));height:48px;padding:0 14px;font-size:14px}
   .chat-panel{right:0;left:0;top:0;bottom:0;width:100%;height:100dvh;max-height:none;border-radius:0;border-width:0}
@@ -46,12 +52,33 @@ var q=document.createElement('div');q.className='chat-quick';QUICK.forEach(funct
 function open(o){panel.hidden=!o;var wf=document.querySelector('.ms-wa-float');if(wf&&innerWidth<=760)wf.style.display=o?'none':'';fab.style.display=o?'none':'';if(o)setTimeout(function(){body.scrollTop=body.scrollHeight},0)}
 fab.onclick=function(){open(true)};$('.chat-x').onclick=function(){open(false)};
 form.onsubmit=function(e){e.preventDefault();send(inp.value)};
+function egp(n){return String(n).replace(/\d/g,function(d){return '٠١٢٣٤٥٦٧٨٩'[d]})}
+function guest(){try{var g=JSON.parse(localStorage.getItem('guest-id')||'{}').state||{};return g}catch(e){return {}}}
+function addToCart(p){var g=guest();if(!p.id||!g.guestId)return Promise.reject();
+return fetch('https://api.easy-orders.net/api/v1/cart-items/guest',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json, text/plain, */*','Currency-Id':g.currencyId||'',currencyId:g.currencyId||''},body:JSON.stringify({product_id:p.id,quantity:1,guest_id:g.guestId,metadata:{}})}).then(function(r){if(!r.ok)throw 0;
+try{window.dispatchEvent(new Event('focus'));document.dispatchEvent(new Event('visibilitychange'))}catch(e){}})}
+function openCart(){open(false);var b=document.querySelector('.ab-icon-btn.cart-btn')||document.querySelector('.ab-mobile-bottom-link-btn');if(b)b.click();else location.href='/cart'}
+function prodUrl(p){return p.slug?'/products/'+p.slug:'/products'}
+function card(p,added){var c=document.createElement('div');c.className='chat-card';
+c.innerHTML='<b></b><span class="pr"></span><div class="bt"></div>';c.querySelector('b').textContent=p.name;c.querySelector('.pr').textContent=egp(p.price)+' جنيه';
+var bt=c.querySelector('.bt');
+function mk(t,cls,fn){var b=document.createElement('button');b.type='button';b.className=cls;b.textContent=t;b.onclick=fn;bt.appendChild(b);return b}
+function link(){var a=document.createElement('a');a.className='alt';a.textContent='افتح المنتج';a.href=prodUrl(p);bt.appendChild(a)}
+function cartBtn(){mk('افتح السلة','go',openCart)}
+if(added){cartBtn()}else{var ab=mk('أضف للسلة','go',function(){ab.disabled=true;doAdd(p,c,ab)});link()}
+body.appendChild(c);body.scrollTop=body.scrollHeight;return c}
+function doAdd(p,c,ab){addToCart(p).then(function(){if(c)c.remove();add('bot','اتضاف "'+p.name+'" للسلة ✅');card(p,true)}).catch(function(){if(ab)ab.disabled=false;add('bot','مقدرتش أضيفه لوحدي، افتح صفحة المنتج وأضفه من هناك.');var a=document.createElement('a');a.className='chat-card';a.style.cssText='align-self:flex-start;text-decoration:none;color:#0d1f38;font-weight:800;padding:8px 12px';a.href=prodUrl(p);a.textContent='افتح صفحة المنتج';body.appendChild(a);body.scrollTop=body.scrollHeight})}
 function send(t){t=String(t||'').trim().slice(0,500);if(!t||busy)return;busy=true;sendBtn.disabled=true;inp.value='';if(q.parentNode)q.remove();
 msgs.push({role:'user',text:t});add('me',t);
 var typing=add('bot chat-typing','');typing.innerHTML='<i></i><i></i><i></i>';
 fetch(API+'/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:msgs.slice(-10)})})
 .then(function(r){return r.json().then(function(j){if(!r.ok)throw{status:r.status};return j})})
-.then(function(j){typing.remove();var r=String(j.reply||'');msgs.push({role:'assistant',text:r});add('bot',r)})
+.then(function(j){typing.remove();var r=String(j.reply||'');msgs.push({role:'assistant',text:r});add('bot',r);
+if(j.product){if(j.action==='add'){doAdd(j.product,null,null)}else{card(j.product,false)}}})
 .catch(function(e){typing.remove();add('bot',e&&e.status===429?'الشات مشغول دلوقتي، جرّب كمان شوية أو كلم منصور على واتساب.':'مش قادر أرد دلوقتي. ممكن تكلم منصور على واتساب وهيساعدك.')})
 .then(function(){busy=false;sendBtn.disabled=false});}
+// سحب أفقي على الموبايل يقفل الشات
+var tx=0,ty=0,tt=0,tOk=false;
+panel.addEventListener('touchstart',function(e){var t=e.touches[0];tx=t.clientX;ty=t.clientY;tt=Date.now();tOk=e.touches.length===1&&innerWidth<=760&&!(e.target&&e.target.closest&&e.target.closest('input'))},{passive:true});
+panel.addEventListener('touchend',function(e){if(!tOk)return;tOk=false;var t=e.changedTouches[0],dx=t.clientX-tx,dy=t.clientY-ty;if(Math.abs(dx)>=70&&Math.abs(dx)>2*Math.abs(dy)&&Date.now()-tt<700)open(false)},{passive:true});
 })();
