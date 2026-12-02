@@ -310,6 +310,68 @@ function SiteFooter({ onAdmin }: { onAdmin: () => void }) {
     </footer>;
 }
 
+// ===== مساعد منصور (ذكاء اصطناعي) =====
+type ChatMsg = { role: 'user' | 'assistant'; text: string };
+const CHAT_GREETING = 'أهلاً بيك في محل منصور 👋 أنا المساعد الآلي. اسألني عن أي حاجة في الكهرباء والسباكة، أو قولي مشكلتك وأرشحلك المنتج المناسب من عندنا.';
+const CHAT_QUICK = ['عندي ماسورة بتنقط، أعمل إيه؟', 'عايز لمبات ليد توفر', 'إيه الفرق بين القواطع؟'];
+
+function AiChat() {
+    const links = useSiteLinks();
+    const [open, setOpen] = useState(false);
+    const [msgs, setMsgs] = useState<ChatMsg[]>([]);
+    const [input, setInput] = useState('');
+    const [busy, setBusy] = useState(false);
+    const endRef = React.useRef<HTMLDivElement>(null);
+    useEffect(() => { endRef.current?.scrollIntoView({ block: 'end' }); }, [msgs, busy, open]);
+    useEffect(() => {
+        document.body.classList.toggle('chat-open', open);
+        return () => document.body.classList.remove('chat-open');
+    }, [open]);
+
+    async function send(text: string) {
+        const t = text.trim().slice(0, 500);
+        if (!t || busy) return;
+        const next: ChatMsg[] = [...msgs, { role: 'user', text: t }];
+        setMsgs(next); setInput(''); setBusy(true);
+        try {
+            const r = await apiFetch('/api/chat', { method: 'POST', body: JSON.stringify({ messages: next.slice(-10) }) });
+            setMsgs([...next, { role: 'assistant', text: String(r.reply || '') }]);
+        } catch (e: any) {
+            const msg = e?.status === 429 ? 'الشات مشغول دلوقتي، جرّب كمان شوية أو كلم منصور على واتساب.' : 'مش قادر أرد دلوقتي. ممكن تكلم منصور على واتساب وهيساعدك.';
+            setMsgs([...next, { role: 'assistant', text: msg }]);
+        }
+        setBusy(false);
+    }
+
+    return <>
+        {!open && <button type="button" className="chat-fab" onClick={() => setOpen(true)} aria-label="اسأل مساعد منصور">
+            <svg className="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z" /><path d="M9 11h.01M12 11h.01M15 11h.01" /></svg>
+            <span>اسأل المساعد</span>
+        </button>}
+        {open && <div className="chat-panel" role="dialog" aria-label="مساعد منصور" dir="rtl">
+            <div className="chat-head">
+                <div><b>مساعد منصور</b><small>مساعد آلي بالذكاء الاصطناعي</small></div>
+                <button type="button" className="chat-x" onClick={() => setOpen(false)} aria-label="إغلاق">✕</button>
+            </div>
+            <div className="chat-body">
+                <div className="chat-msg bot">{CHAT_GREETING}</div>
+                {msgs.length === 0 && <div className="chat-quick">{CHAT_QUICK.map((q) => <button key={q} type="button" onClick={() => send(q)}>{q}</button>)}</div>}
+                {msgs.map((m, i) => <div key={i} className={'chat-msg ' + (m.role === 'user' ? 'me' : 'bot')}>{m.text}</div>)}
+                {busy && <div className="chat-msg bot chat-typing"><i /><i /><i /></div>}
+                <div ref={endRef} />
+            </div>
+            <div className="chat-foot">
+                <a className="chat-wa" href={links.whatsappHref} target="_blank" rel="noreferrer">عايز تشتري أو تسأل منصور؟ كلمه على واتساب</a>
+                <form onSubmit={(e) => { e.preventDefault(); send(input); }}>
+                    <input value={input} onChange={(e) => setInput(e.target.value)} placeholder="اكتب سؤالك هنا…" maxLength={500} aria-label="اكتب سؤالك" />
+                    <button type="submit" disabled={busy || !input.trim()} aria-label="إرسال">إرسال</button>
+                </form>
+                <small className="chat-note">مساعد آلي وممكن يغلط. في الكهرباء والغاز استعين بفني.</small>
+            </div>
+        </div>}
+    </>;
+}
+
 function WaFloat() {
     const links = useSiteLinks();
     return <a className="wa-float" href={links.whatsappHref} target="_blank" rel="noreferrer" aria-label="تواصل معنا على واتساب"><Ic id="i-wa" style={{ fontSize: 30 }} /></a>;
@@ -1148,6 +1210,7 @@ export function App() {
                 </main>
 
                 <WaFloat />
+                <AiChat />
 
                 <nav className="bottom-nav" aria-label="التنقل السريع">
                     <NavLink to="/" end className="bn" onClick={scrollTopSoon}><Ic id="i-home" />الرئيسية</NavLink>
