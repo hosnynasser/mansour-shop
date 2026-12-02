@@ -43,7 +43,7 @@ var msgs=[],busy=false;
 function add(cls,text){var d=document.createElement('div');d.className='chat-msg '+cls;d.textContent=text;body.appendChild(d);body.scrollTop=body.scrollHeight;return d}
 add('bot',GREET);
 var q=document.createElement('div');q.className='chat-quick';QUICK.forEach(function(t){var b=document.createElement('button');b.type='button';b.textContent=t;b.onclick=function(){send(t)};q.appendChild(b)});body.appendChild(q);
-function open(o){panel.hidden=!o;fab.style.display=o?'none':'';if(o)setTimeout(function(){body.scrollTop=body.scrollHeight},0)}
+function open(o){panel.hidden=!o;var wf=document.querySelector('.ms-wa-float');if(wf&&innerWidth<=760)wf.style.display=o?'none':'';fab.style.display=o?'none':'';if(o)setTimeout(function(){body.scrollTop=body.scrollHeight},0)}
 fab.onclick=function(){open(true)};$('.chat-x').onclick=function(){open(false)};
 form.onsubmit=function(e){e.preventDefault();send(inp.value)};
 function send(t){t=String(t||'').trim().slice(0,500);if(!t||busy)return;busy=true;sendBtn.disabled=true;inp.value='';if(q.parentNode)q.remove();
