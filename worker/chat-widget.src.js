@@ -51,15 +51,19 @@ var msgs=[],busy=false;
 function add(cls,text){var d=document.createElement('div');d.className='chat-msg '+cls;d.textContent=text;body.appendChild(d);body.scrollTop=body.scrollHeight;return d}
 add('bot',GREET);
 var q=document.createElement('div');q.className='chat-quick';QUICK.forEach(function(t){var b=document.createElement('button');b.type='button';b.textContent=t;b.onclick=function(){send(t)};q.appendChild(b)});body.appendChild(q);
+var pushed=false,pend=null;
 function open(o){panel.hidden=!o;var wf=document.querySelector('.ms-wa-float');if(wf&&innerWidth<=760)wf.style.display=o?'none':'';fab.style.display=o?'none':'';if(o)setTimeout(function(){body.scrollTop=body.scrollHeight},0)}
-fab.onclick=function(){open(true)};$('.chat-x').onclick=function(){open(false)};
+function openChat(){if(!pushed){history.pushState({msChat:1},'');pushed=true}open(true)}
+function closeChat(cb){if(pushed){pend=cb||null;history.back()}else{open(false);if(cb)cb()}}
+window.addEventListener('popstate',function(){if(!pushed)return;pushed=false;open(false);var f=pend;pend=null;if(f)f()});
+fab.onclick=openChat;$('.chat-x').onclick=function(){closeChat()};
 form.onsubmit=function(e){e.preventDefault();send(inp.value)};
 function egp(n){return String(n).replace(/\d/g,function(d){return '٠١٢٣٤٥٦٧٨٩'[d]})}
 function guest(){try{var g=JSON.parse(localStorage.getItem('guest-id')||'{}').state||{};return g}catch(e){return {}}}
 function addToCart(p){var g=guest();if(!p.id||!g.guestId)return Promise.reject();
 return fetch('https://api.easy-orders.net/api/v1/cart-items/guest',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json, text/plain, */*','Currency-Id':g.currencyId||'',currencyId:g.currencyId||''},body:JSON.stringify({product_id:p.id,quantity:1,guest_id:g.guestId,metadata:{}})}).then(function(r){if(!r.ok)throw 0;
 try{window.dispatchEvent(new Event('focus'));document.dispatchEvent(new Event('visibilitychange'))}catch(e){}})}
-function openCart(){open(false);var b=document.querySelector('.ab-icon-btn.cart-btn')||document.querySelector('.ab-mobile-bottom-link-btn');if(b)b.click();else location.href='/cart'}
+function openCart(){closeChat(function(){var b=document.querySelector('.ab-icon-btn.cart-btn')||document.querySelector('.ab-mobile-bottom-link-btn');if(b)b.click();else location.href='/cart'})}
 function prodUrl(p){return p.slug?'/products/'+p.slug:'/products'}
 function mkCard(p){var c=document.createElement('div');c.className='chat-card';
 c.innerHTML='<b></b><span class="pr"></span><div class="bt"></div>';c.querySelector('b').textContent=p.name;c.querySelector('.pr').textContent=egp(p.price)+' جنيه';return c}
@@ -84,5 +88,5 @@ if(plist.length){if(j.action==='add'){doAdd(plist[0],null,null)}else{cardsRow(pl
 // سحب أفقي على الموبايل يقفل الشات
 var tx=0,ty=0,tt=0,tOk=false;
 panel.addEventListener('touchstart',function(e){var t=e.touches[0];tx=t.clientX;ty=t.clientY;tt=Date.now();tOk=e.touches.length===1&&innerWidth<=760&&!(e.target&&e.target.closest&&e.target.closest('input,.chat-cards'))},{passive:true});
-panel.addEventListener('touchend',function(e){if(!tOk)return;tOk=false;var t=e.changedTouches[0],dx=t.clientX-tx,dy=t.clientY-ty;if(Math.abs(dx)>=70&&Math.abs(dx)>2*Math.abs(dy)&&Date.now()-tt<700)open(false)},{passive:true});
+panel.addEventListener('touchend',function(e){if(!tOk)return;tOk=false;var t=e.changedTouches[0],dx=t.clientX-tx,dy=t.clientY-ty;if(Math.abs(dx)>=70&&Math.abs(dx)>2*Math.abs(dy)&&Date.now()-tt<700)closeChat()},{passive:true});
 })();

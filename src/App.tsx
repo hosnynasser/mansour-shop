@@ -321,6 +321,23 @@ function AiChat() {
     const { add: addToCart, open: openCart } = useCart();
     const { catalog } = useShop();
     const [open, setOpen] = useState(false);
+    // فتح الشات بيضيف خطوة في سجل المتصفح، فزر/سحب الرجوع بيقفل الشات بس ومبيخرجش من الموقع
+    const pushed = React.useRef(false);
+    const pending = React.useRef<null | (() => void)>(null);
+    const openChat = () => { if (!pushed.current) { window.history.pushState({ msChat: 1 }, ''); pushed.current = true; } setOpen(true); };
+    const closeChat = (after?: () => void) => {
+        if (pushed.current) { pending.current = after || null; window.history.back(); }
+        else { setOpen(false); if (after) after(); }
+    };
+    useEffect(() => {
+        const onPop = () => {
+            if (!pushed.current) return;
+            pushed.current = false; setOpen(false);
+            const f = pending.current; pending.current = null; if (f) f();
+        };
+        window.addEventListener('popstate', onPop);
+        return () => window.removeEventListener('popstate', onPop);
+    }, []);
     const [msgs, setMsgs] = useState<ChatMsg[]>([]);
     const [input, setInput] = useState('');
     const [busy, setBusy] = useState(false);
@@ -339,7 +356,7 @@ function AiChat() {
     const swipeEnd = (e: React.TouchEvent) => {
         const c = touch.current; if (!c.ok) return; c.ok = false;
         const t = e.changedTouches[0], dx = t.clientX - c.x, dy = t.clientY - c.y;
-        if (Math.abs(dx) >= 70 && Math.abs(dx) > 2 * Math.abs(dy) && Date.now() - c.t < 700) setOpen(false);
+        if (Math.abs(dx) >= 70 && Math.abs(dx) > 2 * Math.abs(dy) && Date.now() - c.t < 700) closeChat();
     };
 
     async function send(text: string) {
@@ -368,14 +385,14 @@ function AiChat() {
     }
 
     return <>
-        {!open && <button type="button" className="chat-fab" onClick={() => setOpen(true)} aria-label="اسأل مساعد منصور">
+        {!open && <button type="button" className="chat-fab" onClick={openChat} aria-label="اسأل مساعد منصور">
             <svg className="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z" /><path d="M9 11h.01M12 11h.01M15 11h.01" /></svg>
             <span>اسأل المساعد</span>
         </button>}
         {open && <div className="chat-panel" role="dialog" aria-label="مساعد منصور" dir="rtl" onTouchStart={swipeStart} onTouchEnd={swipeEnd}>
             <div className="chat-head">
                 <div><b>مساعد منصور</b><small>مساعد آلي بالذكاء الاصطناعي</small></div>
-                <button type="button" className="chat-x" onClick={() => setOpen(false)} aria-label="إغلاق">✕</button>
+                <button type="button" className="chat-x" onClick={() => closeChat()} aria-label="إغلاق">✕</button>
             </div>
             <div className="chat-body">
                 <div className="chat-msg bot">{CHAT_GREETING}</div>
@@ -386,7 +403,7 @@ function AiChat() {
                         <b>{pr.name}</b><span className="pr">{num(pr.price)} جنيه</span>
                         <div className="bt">
                             {m.addedCode === pr.code
-                                ? <button type="button" className="go" onClick={() => { setOpen(false); openCart(); }}>افتح السلة</button>
+                                ? <button type="button" className="go" onClick={() => closeChat(openCart)}>افتح السلة</button>
                                 : <button type="button" className="go" onClick={() => {
                                     addToCart(pr.code);
                                     setMsgs((cur) => [...cur.map((x, j) => j === i ? { ...x, addedCode: pr.code } : x), { role: 'assistant', text: 'اتضاف "' + pr.name + '" للسلة ✅' }]);
