@@ -167,6 +167,7 @@ function IconSprite() {
             <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z" /></symbol>
             <symbol id="i-drop" viewBox="0 0 24 24"><path d="M12 3c3.5 4.5 6 7.6 6 11a6 6 0 0 1-12 0c0-3.4 2.5-6.5 6-11z" /></symbol>
             <symbol id="i-phone" viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A15 15 0 0 1 3 6a2 2 0 0 1 2-2z" /></symbol>
+            <symbol id="i-ig" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="5" /><circle cx="12" cy="12" r="4" /><circle cx="17.2" cy="6.8" r="0.9" fill="currentColor" stroke="none" /></symbol>
             <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z" /><circle cx="12" cy="10" r="2.5" /></symbol>
             <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z" /></symbol>
             <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" /></symbol>
@@ -301,6 +302,7 @@ function SiteFooter({ onAdmin }: { onAdmin: () => void }) {
                 <div className="footer-icons">
                     <a className="footer-ico wa" href={links.whatsappHref} target="_blank" rel="noreferrer" aria-label="تواصل على واتساب"><Ic id="i-wa" /></a>
                     <a className="footer-ico" href={links.phoneHref} aria-label="اتصل بالمحل"><Ic id="i-phone" /></a>
+                    <a className="footer-ico" href="https://www.instagram.com/mohamed.mansour.store" target="_blank" rel="noreferrer" aria-label="إنستجرام"><Ic id="i-ig" /></a>
                     <a className="footer-ico" href={links.mapsHref} target="_blank" rel="noreferrer" aria-label="الموقع على الخريطة"><Ic id="i-pin" /></a>
                 </div>
             </div>
