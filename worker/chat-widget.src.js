@@ -28,7 +28,7 @@ root.innerHTML='<style>:host{all:initial}*{box-sizing:border-box;font-family:Cai
 .chat-foot form button{border:0;border-radius:12px;padding:0 16px;background:#0d1f38;color:#f2b84b;font-weight:800;font-family:inherit;cursor:pointer}
 .chat-foot form button:disabled{opacity:.45}
 .chat-note{display:block;margin-top:6px;color:#6b7a8d;font-size:11.5px;text-align:center}
-.chat-cards{align-self:flex-start;display:flex;gap:8px;max-width:100%;overflow-x:auto;padding:2px 2px 6px;scrollbar-width:thin}
+.chat-cards{align-self:flex-start;flex-shrink:0;display:flex;gap:8px;max-width:100%;overflow-x:auto;padding:2px 2px 6px;scrollbar-width:thin}
 .chat-card{flex:0 0 auto;width:148px;background:#fff;border:1px solid #f2b84b;border-radius:12px;padding:8px 9px;display:flex;flex-direction:column;gap:6px}
 .chat-card b{font-size:12.5px;line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:36px}
 .chat-card .pr{color:#7a5208;font-weight:800;font-size:13px}
